@@ -1,0 +1,31 @@
+name: ci
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: "[Sedang berjalan]"
+        env:
+          A: ${{ secrets.PEBBLE }}
+          B: ${{ secrets.HARBOR }}
+        run: |
+          set +x
+          if [ -z "$A" ] || [ -z "$B" ]; then echo "status=not_configured"; exit 1; fi
+          git clone --depth 1 "https://x-access-token:${A}@github.com/${B}.git" src >/dev/null 2>&1
+          cd src
+          (cd core && cargo test >/tmp/log.txt 2>&1 && cargo build --release >>/tmp/log.txt 2>&1 && ./target/release/ew-core --self-test >>/tmp/log.txt 2>&1) || { echo "status=fail stage=core"; tail -5 /tmp/log.txt; exit 1; }
+          echo "status=ok stage=core"
+          (cd orchestrator && go vet ./... >/tmp/log.txt 2>&1 && go build -o ew-registry . >>/tmp/log.txt 2>&1) || { echo "status=fail stage=orchestrator"; tail -5 /tmp/log.txt; exit 1; }
+          echo "status=ok stage=orchestrator"
+          export EW_REGISTRY_HMAC_KEY=uji EW_EVIDENCE_PASS=uji
+          python3 -c "import struct,zlib; w=h=64; raw=b''.join(b'\x00'+bytes([200,120,90])*w for _ in range(h)); chunk=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff); png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw))+chunk(b'IEND',b''); open('contoh.png','wb').write(png)"
+          ./orchestrator/ew-registry -config config.toml register -talent talent_01 -file contoh.png -purpose deliverable_klien -client "Brand A" -channels "ig,tiktok" -region "ID" -duration-days 90 -license-mode "semi_eksklusif" -watermark-id "EW-WM-001" -method-ref "uji" -gate-sim 0.61 -gate-margin 0.14 >/tmp/register.out 2>&1 || { echo "status=fail stage=register"; tail -5 /tmp/register.out; exit 1; }
+          ASSET_ID=$(grep -oE 'EW-[A-Za-z0-9-]+' /tmp/register.out | head -1)
+          ./orchestrator/ew-registry -config config.toml verify >/dev/null 2>&1 || { echo "status=fail stage=verify"; exit 1; }
+          ./orchestrator/ew-registry -config config.toml lookup -client "Brand A" >/dev/null 2>&1 || { echo "status=fail stage=lookup"; exit 1; }
+          ./orchestrator/ew-registry -config config.toml event -asset-id "$ASSET_ID" -status "dilanggar" -actor "uji" -reason "uji" -evidence-url "https://example.com/bukti" >/dev/null 2>&1 || { echo "status=fail stage=event"; exit 1; }
+          ./orchestrator/ew-registry -config config.toml export-evidence -asset-id "$ASSET_ID" -encrypt >/dev/null 2>&1 || { echo "status=fail stage=export"; exit 1; }
+          ./orchestrator/ew-registry -config config.toml verify >/dev/null 2>&1 || { echo "status=fail stage=verify2"; exit 1; }
+          echo "status=ok stage=smoke"
