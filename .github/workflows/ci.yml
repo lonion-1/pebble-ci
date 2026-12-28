@@ -29,3 +29,14 @@ jobs:
           ./orchestrator/ew-registry -config config.toml export-evidence -asset-id "$ASSET_ID" -encrypt >/dev/null 2>&1 || { echo "status=fail stage=export"; exit 1; }
           ./orchestrator/ew-registry -config config.toml verify >/dev/null 2>&1 || { echo "status=fail stage=verify2"; exit 1; }
           echo "status=ok stage=smoke"
+          export EW_WM_KEY=uji-watermark
+          python3 -c "import struct,zlib,random; random.seed(7); w=h=512; raw=b''.join(b'\x00'+bytes(v for x in range(w) for v in (120+x//4,100+y//5,90)) for y in range(h)); chunk=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff); png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw))+chunk(b'IEND',b''); open('contoh_besar.png','wb').write(png)"
+          ./orchestrator/ew-registry -config config.toml watermark-embed -in contoh_besar.png -out wm.jpg >/tmp/wm.out 2>&1 || { echo "status=fail stage=wm-embed"; tail -5 /tmp/wm.out; exit 1; }
+          ./orchestrator/ew-registry -config config.toml watermark-detect -in wm.jpg >/tmp/wm.out 2>&1 || { echo "status=fail stage=wm-detect"; tail -5 /tmp/wm.out; exit 1; }
+          echo "status=ok stage=wm-standalone"
+          ./orchestrator/ew-registry -config config.toml watermark-embed -in contoh_besar.png -out wm_reg.jpg -auto-register -talent talent_01 -purpose deliverable_klien -client "Brand A" -duration-days 90 -license-mode semi_eksklusif >/tmp/wm.out 2>&1 || { echo "status=fail stage=wm-autoregister"; tail -5 /tmp/wm.out; exit 1; }
+          ./orchestrator/ew-registry -config config.toml watermark-detect -in wm_reg.jpg -lookup-registry >/tmp/wm.out 2>&1 || { echo "status=fail stage=wm-lookup"; tail -5 /tmp/wm.out; exit 1; }
+          echo "status=ok stage=wm-autoregister"
+          if ./orchestrator/ew-registry -config config.toml watermark-embed -in contoh_besar.png -out wm_fail.jpg -auto-register -talent talent_ngawur -purpose deliverable_klien -client "Brand A" >/dev/null 2>&1; then echo "status=fail stage=wm-failclosed"; exit 1; fi
+          test ! -e wm_fail.jpg || { echo "status=fail stage=wm-failclosed-file"; exit 1; }
+          echo "status=ok stage=wm-failclosed"
