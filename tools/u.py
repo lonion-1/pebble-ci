@@ -113,7 +113,7 @@ try:
         cache = os.path.expanduser("~/.cache")
         R["model_bytes"] = sum(os.path.getsize(os.path.join(d, f))
                                for d, _, fs in os.walk(cache) for f in fs) or None
-        t = time.time(); wm = tm.encode(img, payload); R["embed_sec"] = round(time.time() - t, 3)
+        t = time.time(); wm = tm.encode(img, payload, MODE='binary'); R["embed_sec"] = round(time.time() - t, 3)
         R["psnr"], R["ssim"] = psnr_ssim(img, wm)
         for name, im in attacks(wm).items():
             t = time.time()
@@ -128,6 +128,7 @@ try:
         fetch_license("code_weights", "https://raw.githubusercontent.com/facebookresearch/videoseal/main/LICENSE")
         torch_cpu()
         R["install"]["pkg"] = pip("git+https://github.com/facebookresearch/videoseal.git")
+        R["install"]["deps"] = pip("requests", "omegaconf", "einops", "timm")
         import torch, videoseal
         import torchvision.transforms as T
         from PIL import Image
@@ -172,7 +173,7 @@ try:
         R["install"]["weights"] = run(["wget", "-q",
             "https://dl.fbaipublicfiles.com/watermark_anything/wam_mit.pth",
             "-P", "wam/checkpoints/"], timeout=900)
-        R["install"]["deps"] = pip("scikit-learn", "opencv-python-headless")
+        R["install"]["deps"] = pip("scikit-learn", "opencv-python-headless", "omegaconf", "einops")
         ck = "wam/checkpoints/wam_mit.pth"
         R["model_bytes"] = os.path.getsize(ck) if os.path.exists(ck) else None
         R["weights_note"] = "wam_mit.pth SA-1B MIT; COCO checkpoint not used"
@@ -226,7 +227,10 @@ try:
             payload = BITS64[:nbytes * 8]
             data = ID64.to_bytes(8, "big")[:nbytes]
             try:
-                enc = WatermarkEncoder(); enc.set_watermark("bytes", data)
+                enc = WatermarkEncoder()
+                if method == "rivaGan":
+                    enc.loadModel()
+                enc.set_watermark("bytes", data)
                 t = time.time(); wm_bgr = enc.encode(bgr.copy(), method)
                 sub["embed_sec"] = round(time.time() - t, 3)
                 from PIL import Image
@@ -236,6 +240,8 @@ try:
                     t = time.time()
                     try:
                         dec = WatermarkDecoder("bytes", nbytes * 8)
+                        if method == "rivaGan":
+                            dec.loadModel()
                         got = dec.decode(cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR), method)
                         bits = "".join(format(b, "08b") for b in got) if got else None
                         n = nbytes * 8
@@ -258,7 +264,7 @@ try:
         R["install"]["base"] = pip("pillow", "numpy")
         R["install"]["clone"] = run(["git", "clone", "-q", "--depth", "1",
                                      "https://github.com/tancik/StegaStamp", "ss"])
-        R["install"]["tf"] = pip("tensorflow-cpu==2.15.0")
+        R["install"]["tf"] = pip("tensorflow-cpu==2.15.0", "bchlib")
         img = load_image().resize((400, 400))
         img.save("cover.png")
         secret = format(ID64, "016x")[:7]
