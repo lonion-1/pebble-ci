@@ -92,8 +92,8 @@ def finish():
         json.dump(R, f, indent=1)
     print("status ok")
 
-def torch_cpu():
-    R["install"]["torch"] = pip("torch==2.5.1", "torchvision==0.20.1",
+def torch_cpu(tv="2.5.1", tvv="0.20.1"):
+    R["install"]["torch"] = pip(f"torch=={tv}", f"torchvision=={tvv}",
                                 index="https://download.pytorch.org/whl/cpu")
     R["install"]["base"] = pip("pillow", "numpy")
 
@@ -126,9 +126,9 @@ try:
 
     elif CAND == "b":  # PixelSeal 256 bit = id64 x4
         fetch_license("code_weights", "https://raw.githubusercontent.com/facebookresearch/videoseal/main/LICENSE")
-        torch_cpu()
+        torch_cpu("2.7.1", "0.22.1")
         R["install"]["pkg"] = pip("git+https://github.com/facebookresearch/videoseal.git")
-        R["install"]["deps"] = pip("requests", "omegaconf", "einops", "timm==1.0.11")
+        R["install"]["deps"] = pip("requests", "omegaconf", "einops", "timm")
         import torch, videoseal
         import torchvision.transforms as T
         from PIL import Image
@@ -173,7 +173,7 @@ try:
         R["install"]["weights"] = run(["wget", "-q",
             "https://dl.fbaipublicfiles.com/watermark_anything/wam_mit.pth",
             "-P", "wam/checkpoints/"], timeout=900)
-        R["install"]["deps"] = pip("scikit-learn", "opencv-python-headless", "omegaconf", "einops", "matplotlib")
+        R["install"]["deps"] = pip("scikit-learn", "opencv-python-headless", "omegaconf", "einops", "matplotlib", "scikit-image")
         ck = "wam/checkpoints/wam_mit.pth"
         R["model_bytes"] = os.path.getsize(ck) if os.path.exists(ck) else None
         R["weights_note"] = "wam_mit.pth SA-1B MIT; COCO checkpoint not used"
