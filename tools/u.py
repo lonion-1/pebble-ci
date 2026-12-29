@@ -2,7 +2,7 @@
 import io, json, math, os, subprocess, sys, time, traceback, urllib.request
 
 CAND = sys.argv[1]
-OUT = "out"
+OUT = os.path.abspath("out")
 os.makedirs(OUT, exist_ok=True)
 ID64 = 0x9E3779B97F4A7C15
 BITS64 = format(ID64, "064b")
@@ -129,7 +129,7 @@ try:
         torch_cpu("2.7.1", "0.22.1")
         R["install"]["clone"] = run(["git","clone","-q","--depth","1","https://github.com/facebookresearch/videoseal","vs"])
         sys.path.insert(0, "vs")
-        R["install"]["deps"] = pip("requests", "omegaconf", "einops", "timm")
+        R["install"]["deps"] = pip("requests", "omegaconf", "einops", "timm", "av")
         import torch, videoseal
         import torchvision.transforms as T
         from PIL import Image
