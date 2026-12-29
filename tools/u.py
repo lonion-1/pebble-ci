@@ -128,7 +128,7 @@ try:
         fetch_license("code_weights", "https://raw.githubusercontent.com/facebookresearch/videoseal/main/LICENSE")
         torch_cpu()
         R["install"]["pkg"] = pip("git+https://github.com/facebookresearch/videoseal.git")
-        R["install"]["deps"] = pip("requests", "omegaconf", "einops", "timm")
+        R["install"]["deps"] = pip("requests", "omegaconf", "einops", "timm==1.0.11")
         import torch, videoseal
         import torchvision.transforms as T
         from PIL import Image
@@ -173,7 +173,7 @@ try:
         R["install"]["weights"] = run(["wget", "-q",
             "https://dl.fbaipublicfiles.com/watermark_anything/wam_mit.pth",
             "-P", "wam/checkpoints/"], timeout=900)
-        R["install"]["deps"] = pip("scikit-learn", "opencv-python-headless", "omegaconf", "einops")
+        R["install"]["deps"] = pip("scikit-learn", "opencv-python-headless", "omegaconf", "einops", "matplotlib")
         ck = "wam/checkpoints/wam_mit.pth"
         R["model_bytes"] = os.path.getsize(ck) if os.path.exists(ck) else None
         R["weights_note"] = "wam_mit.pth SA-1B MIT; COCO checkpoint not used"
@@ -216,7 +216,7 @@ try:
     elif CAND == "d":  # invisible-watermark dwtDct / dwtDctSvd / rivaGan
         fetch_license("code", "https://raw.githubusercontent.com/ShieldMnt/invisible-watermark/main/LICENSE")
         R["install"]["base"] = pip("pillow", "numpy", "opencv-python-headless",
-                                   "invisible-watermark")
+                                   "invisible-watermark", "onnxruntime")
         import cv2, numpy as np
         from imwatermark import WatermarkEncoder, WatermarkDecoder
         img = load_image()
