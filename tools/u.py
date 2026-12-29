@@ -129,6 +129,10 @@ try:
         torch_cpu("2.7.1", "0.22.1")
         R["install"]["clone"] = run(["git","clone","-q","--depth","1","https://github.com/facebookresearch/videoseal","vs"])
         sys.path.insert(0, "vs")
+        import shutil
+        for d in ("configs", "cards"):
+            if os.path.isdir(f"vs/{d}") and not os.path.isdir(f"vs/videoseal/{d}"):
+                shutil.copytree(f"vs/{d}", f"vs/videoseal/{d}")
         R["install"]["deps"] = pip("requests", "omegaconf", "einops", "timm", "av", "opencv-python-headless", "pycocotools", "scikit-image", "matplotlib", "decord")
         import torch, videoseal
         import torchvision.transforms as T
