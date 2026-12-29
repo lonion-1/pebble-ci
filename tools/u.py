@@ -127,7 +127,8 @@ try:
     elif CAND == "b":  # PixelSeal 256 bit = id64 x4
         fetch_license("code_weights", "https://raw.githubusercontent.com/facebookresearch/videoseal/main/LICENSE")
         torch_cpu("2.7.1", "0.22.1")
-        R["install"]["pkg"] = pip("git+https://github.com/facebookresearch/videoseal.git")
+        R["install"]["clone"] = run(["git","clone","-q","--depth","1","https://github.com/facebookresearch/videoseal","vs"])
+        sys.path.insert(0, "vs")
         R["install"]["deps"] = pip("requests", "omegaconf", "einops", "timm")
         import torch, videoseal
         import torchvision.transforms as T
@@ -189,7 +190,8 @@ try:
         payload = BITS64[:32]
         R["payload_bits"] = 32
         t = time.time()
-        wam = load_model_from_checkpoint("wam/checkpoints/params.json", ck).eval()
+        os.chdir("wam")
+        wam = load_model_from_checkpoint("checkpoints/params.json", "checkpoints/wam_mit.pth").eval()
         R["model_load_sec"] = round(time.time() - t, 1)
         x = default_transform(img).unsqueeze(0)
         msg = torch.tensor([int(c) for c in payload], dtype=torch.float32)
