@@ -129,7 +129,7 @@ try:
         torch_cpu("2.7.1", "0.22.1")
         R["install"]["clone"] = run(["git","clone","-q","--depth","1","https://github.com/facebookresearch/videoseal","vs"])
         sys.path.insert(0, "vs")
-        R["install"]["deps"] = pip("requests", "omegaconf", "einops", "timm", "av")
+        R["install"]["deps"] = pip("requests", "omegaconf", "einops", "timm", "av", "opencv-python-headless")
         import torch, videoseal
         import torchvision.transforms as T
         from PIL import Image
@@ -194,7 +194,7 @@ try:
         wam = load_model_from_checkpoint("checkpoints/params.json", "checkpoints/wam_mit.pth").eval()
         R["model_load_sec"] = round(time.time() - t, 1)
         x = default_transform(img).unsqueeze(0)
-        msg = torch.tensor([int(c) for c in payload], dtype=torch.float32)
+        msg = torch.tensor([[int(c) for c in payload]], dtype=torch.float32)
         t = time.time()
         with torch.no_grad():
             out = wam.embed(x, msg)
